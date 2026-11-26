@@ -1,0 +1,5 @@
+{"id": "enroll-deck", "op": "enroll", "args": {"sdk": "deck", "channel": "field", "registrar": "access-board", "lease": 12, "grace": 0, "emergency_lease": 32}}
+{"id": "offline-policy", "op": "sync_bundle", "args": {"sdk": "deck", "revision": 1, "digest": "8097bbe190badf566c4bdd151ad2e4e7b3f4f4bd2eeb0779ff20397ce9addd6f", "at": 0}}
+{"id": "offline-emergency", "op": "sync_emergency", "args": {"sdk": "deck", "at": 0}}
+{"id": "night-jo", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 1, "attributes": {"shift": "night"}}}
+{"id": "day-fay", "op": "evaluate", "args": {"sdk": "deck", "subject": "fay", "flag": "lab/after-hours", "at": 1, "attributes": {"shift": "day"}}}

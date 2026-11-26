@@ -1,0 +1,1 @@
+{"id": "field-b1", "op": "seal", "args": {"channel": "field", "owner": "access-board", "expect": 0, "revision": 1, "releases": {"lab": 1, "training": 1}}}

@@ -1,0 +1,35 @@
+{"id": "space-lab", "op": "space", "args": {"name": "lab", "owner": "lab-editor"}}
+{"id": "space-training", "op": "space", "args": {"name": "training", "owner": "training-editor"}}
+{"id": "channel-field", "op": "channel", "args": {"name": "field", "owner": "access-board"}}
+{"id": "lab-r1", "op": "revise", "args": {"space": "lab", "owner": "lab-editor", "expect": 0, "revision": 1, "flags": {"after-hours": {"safe": "locked", "default": "locked", "variants": ["locked", "open"], "epoch": 1, "prerequisites": {"training/cleared": "yes"}, "rules": [{"id": "night", "when": [{"key": "shift", "op": "eq", "value": "night"}], "allocation": {"locked": 0, "open": 10000}}]}}}}
+{"id": "training-r1", "op": "revise", "args": {"space": "training", "owner": "training-editor", "expect": 0, "revision": 1, "flags": {"cleared": {"safe": "no", "default": "yes", "variants": ["no", "yes"], "epoch": 1, "prerequisites": {}, "rules": []}}}}
+{"id": "field-b1", "op": "seal", "args": {"channel": "field", "owner": "access-board", "expect": 0, "revision": 1, "releases": {"lab": 1, "training": 1}}}
+{"id": "enroll-deck", "op": "enroll", "args": {"sdk": "deck", "channel": "field", "registrar": "access-board", "lease": 12, "grace": 0, "emergency_lease": 32}}
+{"id": "offline-policy", "op": "sync_bundle", "args": {"sdk": "deck", "revision": 1, "digest": "8097bbe190badf566c4bdd151ad2e4e7b3f4f4bd2eeb0779ff20397ce9addd6f", "at": 0}}
+{"id": "offline-emergency", "op": "sync_emergency", "args": {"sdk": "deck", "at": 0}}
+{"id": "night-jo", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 1, "attributes": {"shift": "night"}}}
+{"id": "day-fay", "op": "evaluate", "args": {"sdk": "deck", "subject": "fay", "flag": "lab/after-hours", "at": 1, "attributes": {"shift": "day"}}}
+{"id": "lab-r2", "op": "revise", "args": {"space": "lab", "owner": "lab-editor", "expect": 1, "revision": 2, "flags": {"after-hours": {"safe": "locked", "default": "locked", "variants": ["locked", "open"], "epoch": 1, "prerequisites": {"training/cleared": "yes"}, "rules": [{"id": "night", "when": [{"key": "shift", "op": "eq", "value": "night"}], "allocation": {"locked": 10000, "open": 0}}]}}}}
+{"id": "field-b2", "op": "seal", "args": {"channel": "field", "owner": "access-board", "expect": 1, "revision": 2, "releases": {"lab": 2, "training": 1}}}
+{"id": "offline-pinned", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 2, "attributes": {"shift": "night"}}}
+{"id": "updated-bundle", "op": "sync_bundle", "args": {"sdk": "deck", "revision": 2, "digest": "0b468dee1db81fc25d4823e345152baa4f5fb959760a8345694b2a6d0ba5e49b", "at": 3}}
+{"id": "jo-sticks", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 3, "attributes": {"shift": "night"}}}
+{"id": "new-fay", "op": "evaluate", "args": {"sdk": "deck", "subject": "fay", "flag": "lab/after-hours", "at": 3, "attributes": {"shift": "night"}}}
+{"id": "night-ops", "op": "grant", "args": {"channel": "field", "owner": "access-board", "issuer": "ops", "flag": "lab/after-hours", "rank": 10, "variants": ["locked", "open"], "max_duration": 16}}
+{"id": "night-safety", "op": "grant", "args": {"channel": "field", "owner": "access-board", "issuer": "safety", "flag": "lab/after-hours", "rank": 10, "variants": ["locked", "open"], "max_duration": 16}}
+{"id": "open-order", "op": "issue", "args": {"grant": "night-ops", "issuer": "ops", "variant": "open", "at": 3, "start": 3, "end": 13, "flag": "lab/after-hours"}}
+{"id": "lock-order", "op": "issue", "args": {"grant": "night-safety", "issuer": "safety", "variant": "locked", "at": 3, "start": 3, "end": 13, "flag": "lab/after-hours"}}
+{"id": "before-notice", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 4, "attributes": {"shift": "night"}}}
+{"id": "heard-both", "op": "sync_emergency", "args": {"sdk": "deck", "at": 4}}
+{"id": "conflict", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 4, "attributes": {"shift": "night"}}}
+{"id": "command-withdrawn", "op": "withdraw", "args": {"directive": "lock-order", "actor": "access-board", "at": 5}}
+{"id": "offline-still-conflict", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 5, "attributes": {"shift": "night"}}}
+{"id": "heard-withdrawal", "op": "sync_emergency", "args": {"sdk": "deck", "at": 5}}
+{"id": "recovered", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 5, "attributes": {"shift": "night"}}}
+{"id": "training-r2", "op": "revise", "args": {"space": "training", "owner": "training-editor", "expect": 1, "revision": 2, "flags": {"cleared": {"safe": "no", "default": "no", "variants": ["no", "yes"], "epoch": 1, "prerequisites": {}, "rules": []}}}}
+{"id": "field-b3", "op": "seal", "args": {"channel": "field", "owner": "access-board", "expect": 2, "revision": 3, "releases": {"lab": 2, "training": 2}}}
+{"id": "still-pinned", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 6, "attributes": {"shift": "night"}}}
+{"id": "wrong-digest", "op": "sync_bundle", "args": {"sdk": "deck", "revision": 3, "digest": "0000000000000000000000000000000000000000000000000000000000000000", "at": 7}}
+{"id": "new-training", "op": "sync_bundle", "args": {"sdk": "deck", "revision": 3, "digest": "26c664a696e7a6309d6fdd8931eb7979d39f0c26e2294b115410ac548c49d67b", "at": 7}}
+{"id": "blocked-by-training", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 7, "attributes": {"shift": "night"}}}
+{"id": "expired", "op": "evaluate", "args": {"sdk": "deck", "subject": "jo", "flag": "lab/after-hours", "at": 19, "attributes": {"shift": "night"}}}

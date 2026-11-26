@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "federated-feature-desk"
+version = "1.0.0"
+description = "Offline federated feature decisions and SDK state"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["flagfederation*"]
+
+[tool.setuptools.package-data]
+flagfederation = ["fixtures/*.jsonl"]
