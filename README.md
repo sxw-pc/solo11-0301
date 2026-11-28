@@ -89,3 +89,7 @@ python -B -m flagfederation --db local-sdk.sqlite audit
 - 命令、相关实体与裁决在 `BEGIN IMMEDIATE` 中提交。测试覆盖同步写入及分配写入在提交前中断、进程重开、同条请求重试、两个连接争抢首次分配，以及旧终端遇到新指令变体时的安全恢复。
 - `audit` 从原始 UTF-8 命令行在一个全新的磁盘库重新执行所有动作，对比每个收据和所有业务表。手工绕过命令改表会体现为投影或裁决差异。
 - 本地用同一个 SQLite 文件承载权威账和隔离的 SDK 副本。时钟、发布人和委托身份由合成输入声明。摘要做完整性核验，身份认证与网络传输由调用环境提供。分配黏性以终端为范围。单频道包支持最多 256 个开关和 32 个团队版次。
+
+## 现场试机记录
+
+`inspection` 子系统的 `plan_inspection` 登记终端、旗位、检查员、半开时间窗与期待的物理结果（`sdk, flag, owner, opens, closes, expected`）。`file_inspection` 将窗口内该终端的历史 `evaluate` 收据与现场观察一次性对应（`order, owner, evaluation, observed`）。明确可信的求值和可观测的柜位符合预期时记 `matched`，有差异则记 `mismatch`，不可观察或求值不可信时记 `inconclusive`。现场观察不会修改终端规则或写分配。目录中的 `inspection-setup.jsonl` 和 `inspection-normal.jsonl` 可用来离线走一遍。

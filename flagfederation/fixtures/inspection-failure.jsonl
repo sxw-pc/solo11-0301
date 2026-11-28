@@ -1,0 +1,3 @@
+{"id":"round-1","op":"plan_inspection","args":{"sdk":"deck","flag":"lab/after-hours","owner":"lead","opens":1,"closes":3,"expected":"open"}}
+{"id":"wrong-observer","op":"file_inspection","args":{"order":"round-1","owner":"relief","evaluation":"night-jo","observed":"open"}}
+{"id":"observed-locked","op":"file_inspection","args":{"order":"round-1","owner":"lead","evaluation":"night-jo","observed":"locked"}}
