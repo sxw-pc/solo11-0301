@@ -1,0 +1,4 @@
+{"id":"lead-a","op":"open_feed","args":{"feed":"a","units":5}}
+{"id":"deck-a","op":"bind_load","args":{"feed":"a","sdk":"deck","units":4}}
+{"id":"backup-a","op":"bind_load","args":{"feed":"a","sdk":"backup","units":2}}
+{"id":"close-a","op":"close_feed","args":{"feed":"a"}}
