@@ -1,0 +1,2 @@
+{"id":"rules-2","op":"cue.revise","args":{"revision":2,"quiet_ranges":[{"start":8,"stop":9}]}}
+{"id":"pack-7","op":"cue.prepare","args":{"order":"kit-7","route":"overlap","grants":["fac-7","listen-7"],"deadline":32,"primary":{"token":"cabinet","start":0,"length":16},"translation":{"token":"armoire","start":8,"length":16}}}

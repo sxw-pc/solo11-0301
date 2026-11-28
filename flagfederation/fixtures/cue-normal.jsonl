@@ -1,0 +1,2 @@
+{"id":"pack-7","op":"cue.prepare","args":{"order":"kit-7","route":"overlap","grants":["fac-7","listen-7"],"deadline":32,"primary":{"token":"cabinet","start":0,"length":16},"translation":{"token":"armoire","start":8,"length":16}}}
+{"id":"heard-7","op":"cue.listen","args":{"pack":"pack-7","start":8,"stop":12}}
