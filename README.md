@@ -92,4 +92,12 @@ python -B -m flagfederation --db local-sdk.sqlite audit
 
 ## 终端合成电源账
 
-`power` 子系统从 JSONL 接受四种操作。`open_feed` 建立电源线路（`feed, units`），`bind_load` 给已注册终端占用一路容量（`feed, sdk, units`），`release_load` 释放已占负载（`load`，订位命令 ID）。`close_feed` 接受 `feed`，关闭线路的新分配；历史负载保留并可单独释放。同一终端只保持一条活动负载，容量使用整数单位。所有状态均为本地业务模拟，无实际电源或物理设备调用。
+`power` 子系统从 JSONL 接受基础与换线操作。`open_feed` 建立电源线路（`feed, units`）；线路已关闭时同一命令按原单位重新开放，既不动历史负载，也不允许把上限报到低于实际占用。`bind_load` 给已注册终端占用一路容量（`feed, sdk, units`），`release_load` 释放已占负载（`load`，订位命令 ID）。`close_feed` 接受 `feed`，只关闭线路的新分配；历史负载保留并可单独释放。容量按已生效与待确认负载合计，使用整数单位。所有状态均为本地业务模拟，无实际电源或物理设备调用。
+
+`pending` 只在一个换线动作的确认阶段出现：`begin_switch` 把新线作为待确认负载接上，旧线的活动负载同时保留；`confirm_switch` 才释放旧线并把待确认负载转正。`release_load` 在待确认期间拒绝释放旧线（`load_switch_unconfirmed`），但可取消待确认接入。
+
+换线计划由 `plan_switch` 一次给出有序步骤。参数为 `switch, moves([{sdk,feed}])`，可选 `critical`（必须连续运行的终端）、`temporary`（本次允许借用的临时线路，只有显式点名才会使用）与 `at`。规划从磁盘上的实际占用与已完成动作起算：先完成不占新容量的直接换线，再让非关键终端经临时线路转接，最后才在已批准的停电窗口内短暂停非关键终端。每次 `begin`、`confirm`、`resume` 前后都复核当前线路的容量；容量不足、目标已关闭或关键终端无处转接时计划不批准，并列出会实际中断的终端。`advance_switch` 按计划执行下一步，也可分别调用 `begin_switch`、`confirm_switch`、`pause_switch`、`resume_switch`。
+
+停电窗口由 `approve_window` 登记（`window, sdk, start, end`，可选 `feed, approved_by`），`pause_switch` 只在 `[start,end)` 内执行，`resume_switch` 可在窗口末端恢复。`close_feed` 立即生效：尚未执行的 `begin` 会以 `feed_closed` 被拒，而已经确认的接续不受影响，`open_feed` 重新开放时也不会把终端恢复成旧线。`replan_switch` 取消未确认的接入后，从实际负载和已完成的动作重新规划；已确认的换线按当前活动线路识别，不会回退。`switch_status` 回报计划、已完成数量、各终端实际线路与连续状态、当前仍中断的终端，以及每条线路的实际占用。`abort_switch` 取消计划中未确认的接入，已完成的换线保持有效。
+
+以两条各 5 单位的线路为例，甲占 A 3 单位、乙占 B 3 单位后互换。若 C 可借，计划为乙先接 C、甲换到 B、乙再接 A，两台都无中断；若 C 留给值守台，则改为在乙的批准窗口先停乙，甲换到 B 后再恢复乙。窗口外暂停会被拒绝，C 关闭后以 C 作接续的计划不能被批准。

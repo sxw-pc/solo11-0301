@@ -1,0 +1,13 @@
+{"id":"open-a","op":"open_feed","args":{"feed":"a","units":5}}
+{"id":"open-b","op":"open_feed","args":{"feed":"b","units":5}}
+{"id":"jia-a","op":"bind_load","args":{"feed":"a","sdk":"deck","units":3}}
+{"id":"yi-b","op":"bind_load","args":{"feed":"b","sdk":"backup","units":3}}
+{"id":"open-c","op":"open_feed","args":{"feed":"c","units":5}}
+{"id":"plan-with-c","op":"plan_switch","args":{"switch":"swap-temp","moves":[{"sdk":"deck","feed":"b"},{"sdk":"backup","feed":"a"}],"critical":["deck"],"temporary":["c"],"at":0}}
+{"id":"stage-yi","op":"advance_switch","args":{"switch":"swap-temp","at":0}}
+{"id":"stage-yi-confirm","op":"advance_switch","args":{"switch":"swap-temp","at":0}}
+{"id":"jia-to-b","op":"advance_switch","args":{"switch":"swap-temp","at":1}}
+{"id":"jia-confirm","op":"advance_switch","args":{"switch":"swap-temp","at":1}}
+{"id":"yi-to-a","op":"advance_switch","args":{"switch":"swap-temp","at":2}}
+{"id":"yi-confirm","op":"advance_switch","args":{"switch":"swap-temp","at":2}}
+{"id":"swap-status","op":"switch_status","args":{"switch":"swap-temp"}}
