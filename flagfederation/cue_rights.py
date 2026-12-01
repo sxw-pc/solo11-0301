@@ -55,10 +55,29 @@ def active_revision(db):
                (), 'cue_rule_unavailable')[0]
 
 
+def quiet_ranges(db, revision):
+    """Return one revision's windows in insertion order as half-open [start, stop) pairs."""
+    return [(row['start'], row['stop']) for row in
+            db.execute('SELECT start,stop FROM cue_quiet_ranges WHERE revision=? ORDER BY sequence',
+                       (revision,))]
+
+
 def quiet_at(db, revision, tick):
     return db.execute('SELECT 1 FROM cue_quiet_ranges '
                       'WHERE revision=? AND start<=? AND stop>? LIMIT 1',
                       (revision, tick, tick)).fetchone() is not None
+
+
+def blocked_tick(ranges, spans):
+    """Earliest quiet tick inside any of the half-open spans, or None."""
+    earliest = None
+    for low, high in spans:
+        require(low < high, 'invalid_span')
+        for start, stop in ranges:
+            tick = max(low, start)
+            if tick < min(high, stop) and (earliest is None or tick < earliest):
+                earliest = tick
+    return earliest
 
 
 HANDLERS = {'cue.revise': revise, 'cue.grant': grant}

@@ -22,6 +22,7 @@ python -B -m unittest discover -s tests -v
 | `catalog` | 团队空间、团队版次、开关世代、发布频道、规则包和依赖图 | `catalog-normal.jsonl` 发布合法双团队包。`catalog-failure.jsonl` 首次缺前置团队，保留拒绝后重提。 |
 | `emergency` | 委托令、紧急指令、撤回及权威代际 | `emergency-normal.jsonl` 发令后撤回。`emergency-failure.jsonl` 伪报授权人时被拒。 |
 | `sdk` | 注册终端、两种本地副本、分配及求值收据 | `sdk-normal.jsonl` 夜班开、日班锁。`sdk-failure.jsonl` 拒绝错误摘要，原包继续生效直到过期。 |
+| `cue` | 规则版次、双人授权、提示包、试听收据和试听进度 | `cue-normal.jsonl` 同播试听。`cue-failure.jsonl` 新规则下的同播申请被静听窗拒绝。 |
 
 每次使用不同的新数据库运行独立组合。`setup` 提供该入口所需上游凭据，动作通过专用入口执行。
 
@@ -47,6 +48,13 @@ python -B -m flagfederation --db local-sdk.sqlite audit
 | `sdk` / `sync_bundle` | `sdk, revision, digest, at` | 查当前频道头及完整内容摘要，安装自己的不可变规则副本。成功才更新本地指针与时间。 |
 | `sdk` / `sync_emergency` | `sdk, at` | 安装该频道有效和计划中的紧急指令及权威代际副本，独立计时。 |
 | `sdk` / `evaluate` | `sdk, subject, flag, at, attributes` | 用已安装的两份副本与持久分配求值。保存实际变体、是否可信、使用的包、副本代际、依赖证据、规则或紧急证据。 |
+| `cue` / `revise` | `revision, quiet_ranges` | 连续推进静听规则版次。每个窗口是半开区间 `[start, stop)`。 |
+| `cue` / `grant` | `order, route, authority` | 为工单的 `overlap`（带教员、听众）或 `sequential`（翻译、排班员）路线登记一份授权。 |
+| `cue` / `prepare` | `order, route, grants, deadline, primary, translation`；续播可加 `base`（原包或收据）及 `route/grants` | 校验双授权并生成紧凑提示包。同播的重叠拍与当前静听窗冲突时以首个冲突拍拒绝。`cue.prepare` 的续播形式从原包未播位置重新排布剩余主句和译句。 |
+| `cue` / `listen` | `pack, start, stop`；可加 `route/grants` 或来源包/收据用于续播 | 取半开区间 `[start, stop)` 的拍并保存紧凑收据。未听过且当前仍为双语的拍才受现行静听窗约束。 |
+| `cue` / `resume`, `continue` | `pack` 或 `base`；可选 `route, grants, start, stop` | 从已有收据的播放位置继续。串播路线先播完主句剩余拍，再播译句未播拍，并在当前规则下重新校验静听窗。 |
+| `cue` / `receipt` | `receipt` | 读取历史收据的逐拍内容、规则版次和该段的主译已播拍数。 |
+| `cue` / `progress` | `pack` 或 `receipt` | 汇总该包所有收据覆盖的已播拍与播放头。 |
 
 身份字段使用 ASCII 字母数字、点、下划线和连字符，以字母数字开头。开关引用为 `团队/开关`。`at` 是同一合成整数时间轴上的刻度。终端和紧急频道各拒绝其时钟回退；紧急快照在权威频道取证，要求该时刻不早于已有指令或快照。摘要采用规范 JSON 的 SHA-256。业务错误作为 `rejected` 与具体 `code` 留账。命令 ID 的等价重送返回第一次结果，修正操作使用新 ID。格式无法识别或 ID 内容冲突会中止本次加载，之前已提交的记录保留。
 
@@ -86,6 +94,12 @@ python -B -m flagfederation --db local-sdk.sqlite audit
 
 - `catalog.py` 提供团队修订、历史版本栅栏和完整依赖图验证，`rules.py` 校验并求值请求条件与整数份额。
 - `emergency.py` 管理有限委托与时间轴，`cache.py` 从权威状态建立独立的 SDK 副本。`evaluation.py` 只读取安装副本和本地分配，不查询频道最新版本或指令真值。
+- `cue_delivery.py` 把提示包存为常量词片段而非逐拍副本；静听窗每版一次读出后用半开区间求交，因此不再按重叠拍逐次查表。试听收据同样保存片段、区间和主译拍数，逐拍视图只在读取时重建。旧版写入的逐拍列表仍可直接打开。
 - 命令、相关实体与裁决在 `BEGIN IMMEDIATE` 中提交。测试覆盖同步写入及分配写入在提交前中断、进程重开、同条请求重试、两个连接争抢首次分配，以及旧终端遇到新指令变体时的安全恢复。
 - `audit` 从原始 UTF-8 命令行在一个全新的磁盘库重新执行所有动作，对比每个收据和所有业务表。手工绕过命令改表会体现为投影或裁决差异。
 - 本地用同一个 SQLite 文件承载权威账和隔离的 SDK 副本。时钟、发布人和委托身份由合成输入声明。摘要做完整性核验，身份认证与网络传输由调用环境提供。分配黏性以终端为范围。单频道包支持最多 256 个开关和 32 个团队版次。
+
+## 提示包存储复核
+
+- 新版提示包在 `cue_packs.frames` 存 `{"version":2,...}` 的片段列表；新版试听收据在 `cue_receipts.frames` 存区间、片段与主译拍数，命令日志里对应 `command_log.result` 只保留区间/摘要而不含逐拍 `frames`。
+- 旧版提示包和旧版收据是 JSON 数组，元素为 `{"tick","tokens"}`。读取入口按结构识别，继续返回原来的逐拍内容与当时的 `revision`。

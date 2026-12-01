@@ -123,7 +123,9 @@ class Journal:
             if old is not None:
                 require(old['canonical'] == canonical, 'command_identity_conflict', key)
                 self.db.commit()
-                return decoded(old['result'])
+                stored = decoded(old['result'])
+                restore = getattr(self.handlers[op], 'restore_result', None)
+                return stored if restore is None else restore(self.db, record['args'], stored)
             self.db.execute('SAVEPOINT business')
             try:
                 value = self.handlers[op](self.db, key, record['args'])
@@ -134,8 +136,10 @@ class Journal:
             self.db.execute('RELEASE business')
             if crash:
                 raise RuntimeError('simulated interruption before the command commits')
+            persist = getattr(self.handlers[op], 'persist_result', None)
+            stored = result if persist is None else persist(self.db, record['args'], result)
             self.db.execute('INSERT INTO command_log(id,raw,canonical,result) VALUES (?,?,?,?)',
-                            (key, raw, canonical, encoded(result)))
+                            (key, raw, canonical, encoded(stored)))
             self.db.commit()
             return result
         except BaseException:
