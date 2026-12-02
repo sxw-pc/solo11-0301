@@ -1,0 +1,5 @@
+{"id": "h1", "op": "handoff_exception", "args": {"report": "observed-locked", "assignee": "rigger-ri", "assigned_sdk": "deck", "at": 2}}
+{"id": "route-test", "op": "reroute_trial", "args": {"ticket": "h1", "to_sdk": "test-deck", "actor": "rigger-ri", "at": 5}}
+{"id": "repair-boundary-1", "op": "record_repair", "args": {"ticket": "h1", "assignee": "rigger-ri", "at": 6, "installation": "deck-bundle-v2", "change": "install-corrected-bundle"}}
+{"id": "retest-deck-obs", "op": "file_retest", "args": {"order": "round-1", "owner": "rigger-ri", "evaluation": "deck-retest-eval", "observed": "locked"}}
+{"id": "close-h1", "op": "conclude_handoff", "args": {"ticket": "h1", "retest": "retest-deck-obs", "boundary": "repair-boundary-1", "at": 8}}

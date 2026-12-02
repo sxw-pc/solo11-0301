@@ -1,7 +1,7 @@
 """Evaluate one request on local policy and emergency replicas, in dependency order."""
 
 from . import cache, emergency, rules
-from .journal import decoded, encoded, fields, identifier, require
+from .journal import decoded, encoded, fields, identifier, one, require
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS assignments (
@@ -146,4 +146,29 @@ def evaluate(db, command, args):
             **result, 'trace': trace}
 
 
-HANDLERS = {'evaluate': evaluate}
+def evaluation_evidence(db, evaluation_id):
+    """Assemble one immutable receipt with the installation it actually ran on.
+
+    The ``evaluations`` row is append-only and points at the concrete
+    ``sdk_bundle_installs`` / ``sdk_emergency_installs`` rows that were live when
+    the decision was made.  Newer syncs and process restarts update only the
+    device pointers, so this view stays verifiable for an old exception.
+    """
+    row = one(db, 'SELECT * FROM evaluations WHERE id=?', (evaluation_id,), 'unknown_evaluation')
+    bundle = cache.replica(db, 'sdk_bundle_installs', row['installation'])
+    emergency_install = cache.replica(db, 'sdk_emergency_installs', row['emergency_install'])
+    return {
+        'evaluation': dict(row),
+        'trace': decoded(row['trace']),
+        'bundle': dict(bundle) if bundle is not None else None,
+        'emergency_install': dict(emergency_install) if emergency_install is not None else None,
+    }
+
+
+def evaluation_receipt(db, cmd, args):
+    fields(args, ('evaluation',))
+    receipt = evaluation_evidence(db, identifier(args['evaluation']))
+    return {'status': 'evaluation_receipt', **receipt}
+
+
+HANDLERS = {'evaluate': evaluate, 'evaluation_receipt': evaluation_receipt}

@@ -93,3 +93,34 @@ python -B -m flagfederation --db local-sdk.sqlite audit
 ## 现场试机记录
 
 `inspection` 子系统的 `plan_inspection` 登记终端、旗位、检查员、半开时间窗与期待的物理结果（`sdk, flag, owner, opens, closes, expected`）。`file_inspection` 将窗口内该终端的历史 `evaluate` 收据与现场观察一次性对应（`order, owner, evaluation, observed`）。明确可信的求值和可观测的柜位符合预期时记 `matched`，有差异则记 `mismatch`，不可观察或求值不可信时记 `inconclusive`。现场观察不会修改终端规则或写分配。目录中的 `inspection-setup.jsonl` 和 `inspection-normal.jsonl` 可用来离线走一遍。
+
+## 异常交接与维修复测
+
+现场试机给出 `mismatch`（柜位物理状态与终端结论不一致）后，维修班用 `repair` 入口把异常接成可办理的交接单。交接单从那条 mismatch 报告及其历史求值生成，冻结原求值的变体、`reason`、可信标记、当时实际安装的规则包版次与摘要、应急副本代际和完整 trace；此后后台合法同步新版、终端进程重开都只移动设备指针，交接单上的旧异常与原终端求值理由仍可经 `repair_ticket` 与 `sdk` 组的 `evaluation_receipt` 核查。
+
+| 入口 / 操作 | `args` | 持久效果 |
+| --- | --- | --- |
+| `repair` / `handoff_exception` | `report, assignee, assigned_sdk, at` | 由一条 `mismatch` 报告开立交接单（命令 ID 即单号），冻结原求值与实际安装；原 `(sdk, flag)` 试机服务置 `suspended` 停用待查。非 mismatch、重复交接或设备不存在分别拒绝。 |
+| `repair` / `record_repair` | `ticket, assignee, at`；可选 `installation, change` | 登记本次维修的指定变更边界：`installation` 必须属于接手人被分配的设备且不早于安装时刻；纯物理维修用 `change` 描述。 |
+| `repair` / `reroute_trial` | `ticket, to_sdk, actor, at` | 把该项服务临时路由到另一台已安装规则包的柜机（接手人或频道归属方可操作），并记录目标柜已有的相符观察；原柜服务仍为 `suspended`，新柜凭据不能销旧异常。 |
+| `inspection` / `file_retest` | `order, owner, evaluation, observed` | 对同一巡检单的一条**新**求值重做现场观察（可记 `unobserved`，但不能据此结案）；求值设备与旗位必须与原单一致，新求值不得被其他复测复用。 |
+| `repair` / `conclude_handoff` | `ticket, retest, at`；可选 `boundary` | 校验合格复测后关闭交接单并把原 `(sdk, flag)` 服务重新置 `active`；任一条件不满足返回具体 `code`，交接单保持 `open`。 |
+| `repair` / `repair_ticket` | `ticket` | 只读返回交接单、冻结证据、变更边界、路由历史与当前服务状态。 |
+
+结案规则（全部满足才记 `reopened`）：
+
+1. 复测记录属于原异常的同一张巡检单；新求值的 `(sdk, flag)` 与原异常范围一致，且求值设备就是交接单上接手人被分配的设备。
+2. 交接单已登记指定变更边界；复测求值时刻不早于边界时刻；边界指定了安装时，复测求值使用的安装必须正是该边界安装——复测只证明变更边界之后的那个对象。
+3. 复测引用不同于原异常求值的新求值；上一版的成功记录或更早的独立相符观察不能抵消后来一份独立异常，也不能充当本次复测。
+4. 重做观察为 `open`/`locked` 而非 `unobserved`，新求值 `eligible` 且变体与观察一致；无法复视或维修后仍不一致都不得写为已修复。
+
+验收剧本 `repair-setup.jsonl` 准备了物理仍 `locked` 而策略给 `open` 的原柜 mismatch、晚班新版在测试柜上的真实相符观察、原柜新版安装与边界后复测求值；`repair-normal.jsonl` 走通「交接 → 临时路由测试柜（原柜仍停用）→ 登记原柜变更边界 → 重做观察 → 合格复测 → 重新开放原柜」；`repair-failure.jsonl` 覆盖非 mismatch 交接、错归属设备、跨柜凭据、未复视、复用原求值等拒绝路径。
+
+```text
+python -B -m flagfederation --db repair.sqlite apply flagfederation/fixtures/repair-setup.jsonl
+python -B -m flagfederation --db repair.sqlite repair flagfederation/fixtures/repair-normal.jsonl
+python -B -m flagfederation --db repair.sqlite audit
+python -B -m unittest discover -s tests
+```
+
+回归在 `tests/test_repair.py`：`test_new_and_old_versions_are_attributed_independently` 覆盖新旧版本并发归责（测试柜新版相符不能销原柜异常、旧版成功不能抵消后来的独立 mismatch、合法同步与重开不抹掉交接证据），`test_missing_observation_or_unrepaired_reading_never_closes` 覆盖缺失观察与维修后仍不一致不得结案。

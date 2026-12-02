@@ -1,0 +1,16 @@
+{"id": "bad-handoff-matched", "op": "handoff_exception", "args": {"report": "test-match-report", "assignee": "rigger-ri", "assigned_sdk": "test-deck", "at": 2}}
+{"id": "bad-handoff-missing", "op": "handoff_exception", "args": {"report": "no-such-report", "assignee": "rigger-ri", "assigned_sdk": "deck", "at": 2}}
+{"id": "hf", "op": "handoff_exception", "args": {"report": "observed-locked", "assignee": "rigger-ri", "assigned_sdk": "deck", "at": 2}}
+{"id": "bad-repair-actor", "op": "record_repair", "args": {"ticket": "hf", "assignee": "other", "at": 3, "change": "reseal-lock"}}
+{"id": "bad-repair-device", "op": "record_repair", "args": {"ticket": "hf", "assignee": "rigger-ri", "at": 5, "installation": "test-bundle-v2"}}
+{"id": "bad-route-actor", "op": "reroute_trial", "args": {"ticket": "hf", "to_sdk": "test-deck", "actor": "stranger", "at": 4}}
+{"id": "bad-route-self", "op": "reroute_trial", "args": {"ticket": "hf", "to_sdk": "deck", "actor": "rigger-ri", "at": 4}}
+{"id": "boundary-f", "op": "record_repair", "args": {"ticket": "hf", "assignee": "rigger-ri", "at": 6, "installation": "deck-bundle-v2"}}
+{"id": "retest-unobs", "op": "file_retest", "args": {"order": "round-1", "owner": "rigger-ri", "evaluation": "deck-retest-eval", "observed": "unobserved"}}
+{"id": "close-unobs", "op": "conclude_handoff", "args": {"ticket": "hf", "retest": "retest-unobs", "boundary": "boundary-f", "at": 8}}
+{"id": "cross-file", "op": "file_retest", "args": {"order": "round-1", "owner": "rigger-ri", "evaluation": "test-jo-eval", "observed": "locked"}}
+{"id": "test-retest-cross", "op": "file_retest", "args": {"order": "test-round", "owner": "night-lead", "evaluation": "test-jo-eval", "observed": "locked"}}
+{"id": "close-cross-order", "op": "conclude_handoff", "args": {"ticket": "hf", "retest": "test-retest-cross", "boundary": "boundary-f", "at": 8}}
+{"id": "orig-retest", "op": "file_retest", "args": {"order": "round-1", "owner": "rigger-ri", "evaluation": "night-jo", "observed": "locked"}}
+{"id": "close-orig", "op": "conclude_handoff", "args": {"ticket": "hf", "retest": "orig-retest", "boundary": "boundary-f", "at": 8}}
+{"id": "close-unknown-retest", "op": "conclude_handoff", "args": {"ticket": "hf", "retest": "nope", "at": 8}}
