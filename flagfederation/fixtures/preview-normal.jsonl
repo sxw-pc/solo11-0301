@@ -1,0 +1,3 @@
+{"id": "pv-normal", "op": "preview", "args": {"flag": "lab/after-hours", "variant": "temp", "rank": 8, "start": 1, "end": 16, "sdks": ["dev-a", "dev-b"], "at": 1}}
+{"id": "cf-normal", "op": "confirm_preview", "args": {"preview": "pv-normal", "duty": "night-duty", "mode": "phased", "windows": [{"sdk": "dev-b", "start": 8, "end": 16}, {"sdk": "dev-a", "start": 10, "end": 16}]}}
+{"id": "ck-normal", "op": "check_preview", "args": {"preview": "pv-normal", "at": 3}}

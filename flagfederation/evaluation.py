@@ -132,8 +132,14 @@ def evaluate(db, command, args):
         trace = {ref: result}
     else:
         allow_new = not (lease == 'grace' and sdk['grace_authority'] == 'retain')
+        snapshot_entries = decoded(emergency_install['entries']) if emergency_install is not None else []
+        # Terminal-local vigilance locks arbitrate alongside the channel
+        # emergency replica with the same rank/conflict rules (including
+        # locks on cross-team dependencies); they are never part of the
+        # channel snapshot and never sync to another terminal.
+        local_entries = cache.local_lock_entries(db, sdk['id'])
         engine = Evaluation(db, command, sdk, subject, at, attrs, policies,
-                            decoded(emergency_install['entries']), allow_new)
+                            [*snapshot_entries, *local_entries], allow_new)
         result = engine.resolve(ref)
         trace = engine.trace
     db.execute('UPDATE sdk_devices SET clock=? WHERE id=?', (at, sdk['id']))

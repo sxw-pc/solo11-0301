@@ -7,6 +7,7 @@ GROUPS = {
     'catalog': catalog.HANDLERS,
     'emergency': emergency.HANDLERS,
     'sdk': {**cache.HANDLERS, **evaluation.HANDLERS},
+    'preview': emergency.PREVIEW_HANDLERS,
 }
 
 

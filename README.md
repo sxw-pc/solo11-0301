@@ -47,8 +47,25 @@ python -B -m flagfederation --db local-sdk.sqlite audit
 | `sdk` / `sync_bundle` | `sdk, revision, digest, at` | 查当前频道头及完整内容摘要，安装自己的不可变规则副本。成功才更新本地指针与时间。 |
 | `sdk` / `sync_emergency` | `sdk, at` | 安装该频道有效和计划中的紧急指令及权威代际副本，独立计时。 |
 | `sdk` / `evaluate` | `sdk, subject, flag, at, attributes` | 用已安装的两份副本与持久分配求值。保存实际变体、是否可信、使用的包、副本代际、依赖证据、规则或紧急证据。 |
+| `preview` / `preview`（别名 `plan_preview`, `create_preview`, `forecast`） | `flag, variant, rank, start, end, sdks`；或用 `directive` 引用已登记指令；可选 `at` | 发布前按每台终端**实际安装**的包变体集、应急快照与有效期、本地警戒锁逐段裁决，冻结逐终端预告证据和可兑现窗口，并给出批次全体同开交集。 |
+| `preview` / `confirm_preview`（别名 `approve_preview`, `confirm`, `ratify_preview`） | `preview, duty, mode`（`phased`/`joint`）；`windows=[{sdk,start,end}]` 或 `window={start,end}` | 值班确认并签署不可改写的分阶段或全体同开承诺窗口；返回每个窗口签署时的初始可兑现结论。 |
+| `preview` / `check_preview`（别名 `review_preview`, `recheck_preview`, `verify_preview`） | `preview, at`；可选 `sdk` | 确认后用终端最新安装副本对**原窗口**重新切片裁决，返回每个承诺是否仍可兑现及观测变化，只追加 `duty_checks`。 |
+| `sdk` / `install_local_lock`（别名 `add_local_lock`, `set_lock`, `install_guard_lock`） | `sdk, flag, variant, rank, start, end`；可选 `at, actor` | 为单台终端安装私有的本地警戒锁，按半开 `[start,end)` 区间以与应急指令相同的等级/冲突规则参与裁决。 |
 
 身份字段使用 ASCII 字母数字、点、下划线和连字符，以字母数字开头。开关引用为 `团队/开关`。`at` 是同一合成整数时间轴上的刻度。终端和紧急频道各拒绝其时钟回退；紧急快照在权威频道取证，要求该时刻不早于已有指令或快照。摘要采用规范 JSON 的 SHA-256。业务错误作为 `rejected` 与具体 `code` 留账。命令 ID 的等价重送返回第一次结果，修正操作使用新 ID。格式无法识别或 ID 内容冲突会中止本次加载，之前已提交的记录保留。
+
+## 值班审批预告
+
+发布应急开柜指令前，发布人用 `preview` 对同一批终端求一份**可兑现**的应急生效窗口。预告不查询频道最新指令真值，只读取每台终端自己安装的三类本地状态：包安装及其 `sdk_features` 实际变体集合与硬租期、应急副本（条目、权威代际、`valid_until`）、`sdk_local_locks` 本地警戒锁（只属于该终端，不进频道快照、不同步给其他终端）。拟发指令作为同旗条目并入裁决，时间轴在所有区间端点与租期边界处切成常数活动段，每段复用 `emergency.arbitration` 的最高等级、同级冲突、变体兼容规则，并先走跨团队依赖判断：
+
+- 最高等级集合指定不同值（包括拟发指令与本地警戒锁同级相争）→ 该段 `override_conflict`，预告不为该区间给开柜承诺；
+- 最高等级商定同一值，但目标变体不在该终端**已安装**变体集合中 → `override_incompatible`（A 旧包不支持临时变体）；
+- 目标变体在某段成为可信的最高等级一致结论，且依赖满足、包与应急租期有效 → 该段 `fulfillable`，相邻同结论段合并为该终端的可兑现窗口；
+- 各终端独立求结果，一台的安全值不算另一台成功实施。`joint` 全体同开窗口取所有终端可兑现区间的交集：批次窗口覆盖的每一段都必须在每台终端可兑现。
+
+值班人随后用 `confirm_preview` 签署：`phased` 可逐终端给窗口（例如 B 的同级警戒锁 `[1,8)` 在第 8 刻排他结束后先开，A 的补开窗口等其合法 `sync_bundle` 安装含临时变体的新包）；`joint` 用一个窗口覆盖整批，A 未同步前批次级 `all_initial_fulfillable=false`，两台都不能以本次指令的全体同开窗口承诺开柜。预告的 `forecast` 证据与 `duty_commitments` 窗口一经确认即冻结；之后另一条授权指令合法加入或终端继续 `sync_emergency`/`sync_bundle` 都不改写原证据和原窗口。`check_preview` 用当前安装副本对原窗口重新切片，返回每个承诺的 `redeemable`、当前分段与 `changes`（`emergency_sync`/`bundle_sync`/`directive_joined`/`directive_removed`/`lock_installed` 等），并在 `duty_checks` 留账，据此判断新观测是否仍能兑现原承诺。
+
+端点一律半开排他：警戒锁 `end=8` 在 `at=8` 不再活动，只在边界前出现的冲突不污染边界之后的独立判断。只做 `sync_emergency` 仅刷新应急条目与独立租期，不改变 `sdk_features` 中该终端可支持的变体；只有 `sync_bundle` 安装含新变体的包才能把 A 的 `override_incompatible` 解除。本地警戒锁同时接入 `sdk/evaluate` 的实时裁决（与频道应急条目合并后走同一仲裁），所以预告分段与终端真实执行使用完全相同的裁决语义。
 
 ## 规则与求值
 

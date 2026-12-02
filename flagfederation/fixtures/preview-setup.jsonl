@@ -1,0 +1,16 @@
+{"id": "space-lab", "op": "space", "args": {"name": "lab", "owner": "lab-editor"}}
+{"id": "space-training", "op": "space", "args": {"name": "training", "owner": "training-editor"}}
+{"id": "channel-field", "op": "channel", "args": {"name": "field", "owner": "access-board"}}
+{"id": "lab-r1", "op": "revise", "args": {"space": "lab", "owner": "lab-editor", "expect": 0, "revision": 1, "flags": {"after-hours": {"safe": "locked", "default": "locked", "variants": ["locked", "open"], "epoch": 1, "prerequisites": {"training/cleared": "yes"}, "rules": [{"id": "night", "when": [{"key": "shift", "op": "eq", "value": "night"}], "allocation": {"locked": 0, "open": 10000}}]}}}}
+{"id": "training-r1", "op": "revise", "args": {"space": "training", "owner": "training-editor", "expect": 0, "revision": 1, "flags": {"cleared": {"safe": "no", "default": "yes", "variants": ["no", "yes"], "epoch": 1, "prerequisites": {}, "rules": []}}}}
+{"id": "seal-b1", "op": "seal", "args": {"channel": "field", "owner": "access-board", "expect": 0, "revision": 1, "releases": {"lab": 1, "training": 1}}}
+{"id": "enroll-dev-a", "op": "enroll", "args": {"sdk": "dev-a", "channel": "field", "registrar": "access-board", "lease": 100, "grace": 0, "emergency_lease": 64}}
+{"id": "enroll-dev-b", "op": "enroll", "args": {"sdk": "dev-b", "channel": "field", "registrar": "access-board", "lease": 100, "grace": 0, "emergency_lease": 64}}
+{"id": "bundle-dev-a", "op": "sync_bundle", "args": {"sdk": "dev-a", "revision": 1, "digest": "8097bbe190badf566c4bdd151ad2e4e7b3f4f4bd2eeb0779ff20397ce9addd6f", "at": 0}}
+{"id": "snapshot-a0", "op": "sync_emergency", "args": {"sdk": "dev-a", "at": 0}}
+{"id": "snapshot-b0", "op": "sync_emergency", "args": {"sdk": "dev-b", "at": 0}}
+{"id": "lab-r2", "op": "revise", "args": {"space": "lab", "owner": "lab-editor", "expect": 1, "revision": 2, "flags": {"after-hours": {"safe": "locked", "default": "locked", "variants": ["locked", "open", "temp"], "epoch": 2, "prerequisites": {"training/cleared": "yes"}, "rules": [{"id": "night", "when": [{"key": "shift", "op": "eq", "value": "night"}], "allocation": {"locked": 0, "open": 0, "temp": 10000}}]}}}}
+{"id": "seal-b2", "op": "seal", "args": {"channel": "field", "owner": "access-board", "expect": 1, "revision": 2, "releases": {"lab": 2, "training": 1}}}
+{"id": "bundle-dev-b", "op": "sync_bundle", "args": {"sdk": "dev-b", "revision": 2, "digest": "40e8177213f576c4a80c7f6258c21b117eb18562bedda961d10f72dd4b3276c5", "at": 1}}
+{"id": "grant-temp", "op": "grant", "args": {"channel": "field", "owner": "access-board", "issuer": "ops", "flag": "lab/after-hours", "rank": 8, "variants": ["locked", "open", "temp"], "max_duration": 32}}
+{"id": "lock-b-vigil", "op": "install_local_lock", "args": {"sdk": "dev-b", "flag": "lab/after-hours", "variant": "locked", "rank": 8, "start": 1, "end": 8, "at": 1, "actor": "night-watch"}}
